@@ -1,0 +1,84 @@
+# --- Littéraux et types ---
+42
+3.14
+True
+False
+
+# --- Affectation et inférence / déclaration explicite ---
+x = 42
+y = (+ x 10)
+z = (* y 2)
+int a = 5
+double b = 2
+bool c = True
+list l1 = (list 1 2 4)
+list l2 = (list 1.5 2.5)
+list l3 = (list True False)
+list l_coerc = (list 1 2.5)
+
+# --- Arithmétique et variadicité (+, *) ---
+(+ 3 4)
+(+ 5 4 3 2 1)
+(- 10 3)
+(* (+ 3 4) 2)
+(* 2 3 4)
+(/ 10 2)
+(^ 2 4)
+
+# --- Fonctions mathématiques ---
+(exp 1.0)
+(log 2.7182818)
+(cos 0.0)
+(sin 0.0)
+(sqrt 16.0)
+
+# --- Manipulation et concaténation de listes ---
+(sum l1)
+(sum l2)
+(len l1)
+(len l3)
+(+ (list 1 2) (list 4 5))
+(len (+ (list 1 2) (list 4 5)))
+
+# --- Comparaisons et logique ---
+(= 5 5)
+(!= 5 3)
+(< 1 5)
+(> 3 2)
+(<= 4 4)
+(>= 4 5)
+(and (> 3 2) (< 1 5))
+(and True False True)
+(or False False True)
+(not True)
+
+# --- const et typeconst ---
+const int MAX = 100
+typeconst tc = 5
+tc = 10
+
+# --- Commandes table des symboles ---
+symbols
+delete x
+symbols
+
+# --- Erreurs lexicales ---
+@
+123abc
+
+# --- Erreurs syntaxiques ---
+(+ 1 2
+(and True
+
+# --- Erreurs sémantiques ---
+variable_inconnue
+(/ 5 0)
+(log 0.0)
+(log -2.0)
+(sqrt -4.0)
+(sum l3)
+MAX = 200
+tc = 3.14
+delete variable_inconnue
+
+quit

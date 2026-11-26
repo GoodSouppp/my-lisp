@@ -1,0 +1,7 @@
+d = 3.5
+i = 2
+(+ d i)
+(list 1 2.5)
+typeconst tc = 5
+tc = 3.14
+quit
