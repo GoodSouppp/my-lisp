@@ -37,6 +37,7 @@ void affichage_var(){
         fprintf(stdout, " | ");
         n = 0; //va servir à compter le nb de caractères écrits afin de savoir le nb d'espaces à mettre
         switch(m->v->type.kind){
+//j'aurais pu me servir de la fonction juste en dessous, mais de cette manière je compte facilement ce que ma fonction écrit
             case T_INT:
                 fprintf(stdout, "int     | ");
                 n = fprintf(stdout, "%d", m->v->as.i);

@@ -5,7 +5,6 @@
 
 
 
-void types_init(void) { /* singletons déjà initialisés statiquement */ }
 
 /* Attention : buffer statique -> à n'utiliser que pour l'affichage. */
 const char *type_to_string(Type *t) {
@@ -19,16 +18,16 @@ const char *type_to_string(Type *t) {
     case T_VIDE: return "vide";
     }
     return "?";
-}
+}//Fonction du TP
 
 int type_equal(Type *a, Type *b) {
     if (a == b) return 1;
     if (!a || !b) return 0;
     if (a->kind != b->kind) return 0;
     return 1;
-}
+}//Fonction du TP
 
-/* Compatibilité avec coercitions numériques simples (cf. cours). */
+
 int type_compatible(Type *dest, Type *src) {
     if (!dest || !src || dest->kind == T_ERROR || src->kind == T_ERROR ) return 0;
     if (type_equal(dest, src)) return 1;
@@ -37,7 +36,7 @@ int type_compatible(Type *dest, Type *src) {
     int src_num  = (src->kind  == T_INT || src->kind  == T_DOUBLE);
 
     // int et double compatibles seulement si coercitif = 1
-    if (dest_num && src_num) return mode_coercitif;
+    if (dest_num && src_num) return mode_coercitif; //Cas INT et INT ou DOUBLE et DOUBLE deja fait
 
     return 0;   
 }

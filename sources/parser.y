@@ -21,7 +21,7 @@ void gerer_quitter(int sig) {//Comme vu en prog système, pour fermer proprement
 
 %}
 
-%code requires { #include "types.h" }
+%code requires { #include "types.h" } //mis ici sinon bugs
 
 %union { int intval; double floatval; char *IDval; Value valeur; }
 
@@ -179,7 +179,7 @@ int main(int argc, char **argv) {
     }
     init_mode_typage(mode_coercitif);
 
-    struct sigaction sa; //partie pour gérer le Ctrl-C
+    struct sigaction sa; //partie pour gérer le Ctrl-C et fermer proprement
     memset(&sa, 0, sizeof(sa));
     sa.sa_handler = gerer_quitter;
     sigemptyset(&sa.sa_mask);

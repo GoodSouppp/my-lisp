@@ -35,14 +35,14 @@ Value Somme(Value a, Value b){
         res.type.kind = T_ERROR;
         return res;
     }
-    if (type_compatible(&a.type, &b.type) && a.type.kind != T_BOOL && a.type.kind != T_LIST){
+    if (type_compatible(&a.type, &b.type) && a.type.kind != T_BOOL && a.type.kind != T_LIST){//verif de base
         if ( a.type.kind == T_DOUBLE && b.type.kind == T_DOUBLE) res.type.kind = T_DOUBLE, res.as.d = a.as.d + b.as.d;
         else if ( a.type.kind == T_DOUBLE && b.type.kind == T_INT ) res.type.kind = T_DOUBLE, res.as.d = a.as.d + b.as.i;
         else if ( a.type.kind == T_INT && b.type.kind == T_DOUBLE) res.type.kind = T_DOUBLE, res.as.d = b.as.d + a.as.i;
         else if ( a.type.kind == T_INT && b.type.kind == T_INT) res.type.kind = T_INT, res.as.i = b.as.i + a.as.i;
         else message_erreur_semantique("Erreur : somme impossible"), res.type.kind = T_ERROR;
     }
-    else if( a.type.kind == T_LIST && b.type.kind == T_LIST ){
+    else if( a.type.kind == T_LIST && b.type.kind == T_LIST ){//cas où on additionne deux listes
         if ( a.as.l->len > b.as.l->len ){
             lo = b.as.l->len;
             restea = a.as.l->len;
@@ -75,6 +75,8 @@ Value Somme(Value a, Value b){
     }
     return res;
 }
+//les comentaires de cette fonction sont valides pour toutes celles d'opérateurs
+
 Value Soustrait(Value a, Value b){
     Value res;
     if ( a.type.kind == T_ERROR || b.type.kind == T_ERROR ){
@@ -177,7 +179,7 @@ Value Appliquer_fonct_val(int code_fonct, Value a) {
     Value res;
     res.type.kind = T_DOUBLE;
     res.type.TypeListe = T_ERROR;
-
+    //verifications de base
     if (a.type.kind == T_ERROR) {
         res.type.kind = T_ERROR;
         return res;
@@ -189,7 +191,8 @@ Value Appliquer_fonct_val(int code_fonct, Value a) {
         return res;
     }
 
-    double val = (a.type.kind == T_INT) ? (double)a.as.i : a.as.d;
+
+    double val = (a.type.kind == T_INT) ? (double)a.as.i : a.as.d; //on evite un if
 
     switch (code_fonct) {
         case 1: // FEXP
@@ -230,10 +233,10 @@ Value Appliquer_fonct(int code_fonct, Value liste){
     Value res;
     res.type.kind = T_ERROR;
     int etat;
-    if (liste.type.kind == T_ERROR ) { //Le code vaut soit 0 soit 1 dans tous les cas
+    if (liste.type.kind == T_ERROR ) { 
         return res;
     }
-    if (code_fonct < 0 || code_fonct > 1){
+    if (code_fonct < 0 || code_fonct > 1){//Le code vaut soit 0 soit 1 dans tous les cas
         message_erreur_semantique("La fonction n'est pas reconnue");
     }
 
@@ -335,8 +338,7 @@ Value Comparer(int expr, Value a, Value b){
                     else res.as.b = False;
                 }
             }
-            /* types différents (int/double) : autorisé seulement en mode coercitif,
-               type_compatible l'a déjà vérifié */
+            // types différents (int/double) : autorisé seulement en mode coercitif,type_compatible l'a déjà vérifié 
             else if ( a.type.kind == T_INT ){
                 if ( a.as.i != b.as.d ) res.as.b = True;
                 else res.as.b = False;
@@ -455,7 +457,7 @@ Value Comparer(int expr, Value a, Value b){
 
 Value gerer_et(Value a, Value b) {
     Value res;
-    if (a.type.kind == T_ERROR || b.type.kind == T_ERROR){
+    if (a.type.kind == T_ERROR || b.type.kind == T_ERROR){//Sert à ne pas afficher les erreurs en cascade
         return a;
     }
     if (a.type.kind != T_BOOL || b.type.kind != T_BOOL){
@@ -470,7 +472,7 @@ Value gerer_et(Value a, Value b) {
  
 Value gerer_ou(Value a, Value b) {
     Value res;
-    if (a.type.kind == T_ERROR || b.type.kind == T_ERROR){
+    if (a.type.kind == T_ERROR || b.type.kind == T_ERROR){//..
         return a;
     }
     if (a.type.kind != T_BOOL || b.type.kind != T_BOOL){
@@ -486,7 +488,7 @@ Value gerer_ou(Value a, Value b) {
  
 Value gerer_not(Value a) {
     Value res;
-    if (a.type.kind == T_ERROR){
+    if (a.type.kind == T_ERROR){//..
         return a;
     }
     if (a.type.kind != T_BOOL){

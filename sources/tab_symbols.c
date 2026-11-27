@@ -12,7 +12,7 @@ void init_mode_typage(int mode){
 
 Maillon *chercher_maillon(char *id) {
     Maillon *courant = table_var;
-    while (courant != NULL) {
+    while (courant != NULL) {//simple parcours de liste chainée
         if (strcmp(courant->nom, id) == 0) {
             return courant;
         }
@@ -100,6 +100,8 @@ Value *dupliquer_value(Value v) {
 
         case T_ERROR:
             break;
+        case T_VIDE:
+            break;
         default:
             break;
     }
@@ -113,7 +115,7 @@ Maillon *ajouter_maillon(char *id, Value val, int imperatif) {
         fprintf(stderr, "Erreur d'allocation mémoire (Maillon)\n");
         exit(EXIT_FAILURE);
     }
-
+    //creation
     nouveau->nom = dupliquer_nom(id);
     nouveau->v = dupliquer_value(val);
     nouveau->imperatif = imperatif;
@@ -125,8 +127,8 @@ Maillon *ajouter_maillon(char *id, Value val, int imperatif) {
     if ( m == NULL ) table_var = nouveau, nouveau->precedent = NULL, nouveau->suivant = NULL;
     
     else{
-        while ( m->suivant != NULL ) m = m->suivant;
-        m->suivant = nouveau;
+        while ( m->suivant != NULL ) m = m->suivant;//recherche emplacement
+        m->suivant = nouveau;//insertion
         nouveau->suivant = NULL;
         nouveau->precedent = m;
     }
@@ -160,6 +162,8 @@ Value charger_id(char *nom_id){
             break;
         case T_ERROR:
             break;
+        case T_VIDE:
+            break;
         default:
             break;
     }
@@ -169,10 +173,10 @@ Value charger_id(char *nom_id){
 void liberer_value(Value *v) {
     if (v == NULL) return;
     if (v->type.kind == T_LIST && v->as.l != NULL) {
-        free(v->as.l->vals);
-        free(v->as.l);
+        free(v->as.l->vals);//libère les adresses de valeurs
+        free(v->as.l);//libère la liste
     }
-    free(v);
+    free(v);//libère le reste
 }
 
 Value assigner(int imperatif, int type, char *id, Value val) {
@@ -212,11 +216,11 @@ Value assigner(int imperatif, int type, char *id, Value val) {
     } 
     else {
         if (m->imperatif == 2) {
-            //cas const, impossible de modifier
+            //cas const, val bloquée
             message_erreur_semantique("La variable ne peut pas être modifiée");
             val.type.kind = T_ERROR;
         } else if (m->imperatif == 1) {
-            //cas typeconst, type invariable
+            //cas typeconst, type bloqué
             if (type_equal(&m->v->type, &val.type) == 1) {
                 liberer_value(m->v);
                 m->v = dupliquer_value(val);
@@ -243,7 +247,9 @@ void libere_maillon(Maillon *m) {
     //on l'enleve de la liste
     if (m == table_var) {
         table_var = m->suivant;
-    } else {
+        table_var->precedent = NULL;
+    } 
+    else {
         if (m->precedent != NULL) {
             m->precedent->suivant = m->suivant;
         }
@@ -271,7 +277,7 @@ void libere_tout(void) {
 
 void suppr_id(char *id) {
     Maillon *m = chercher_maillon(id);
-    if (m == NULL) {
+    if (m == NULL) {//pas de nom donné
         message_erreur_semantique("La variable que vous voulez supprimer n'existe pas");
     } else {
         libere_maillon(m);
