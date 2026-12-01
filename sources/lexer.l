@@ -1,5 +1,5 @@
 %{
-//Ce fichier a poour base un lexer donné en TP
+/* Est composé en partie d'un fichier de TP */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -25,7 +25,6 @@ EXPO  [eE][+-]?{DIGIT}+
 "//"[^\n]*                   ;                       /* commentaire // */
 \n { return NEWLINE; }     /* fin d'instruction du REPL */
 
-// types
 "int" { return INT; }
 "double" { return DOUBLE; }
 "bool" { return BOOL; }
@@ -35,12 +34,12 @@ EXPO  [eE][+-]?{DIGIT}+
 "true"|"True" { return TRUE; } 
 "false"|"False" { return FALSE; }
 
- //OP logiques
+ 
 "and" { return AND; }
 "or" { return OR; }
 "not" { return NOT; }
 
- // fonctions
+
 "exp" { return FEXP; }
 "log" { return FLOG; }
 "cos" { return FCOS; }
@@ -49,12 +48,10 @@ EXPO  [eE][+-]?{DIGIT}+
 "sum" { return FSUM; }
 "len" { return FLEN; }
 
- //commandes pour l'intéractivité 
 "symbols" { return SYMBOLS; }
 "delete" { return DELETE; }
 "quit" { return QUIT; }
 
-// nombres
 {DIGIT}+"."{DIGIT}*({EXPO})? |
 {DIGIT}*"."{DIGIT}+({EXPO})? |
 {DIGIT}+{EXPO} { yylval.floatval = strtod(yytext, NULL); return FNUM; }
@@ -73,13 +70,12 @@ EXPO  [eE][+-]?{DIGIT}+
 {DIGIT}+{ID} { lex_error("Identifiant invalide '%s' (ne peut pas commencer par un chiffre)", yytext);
                                return TOK_ERROR; }
 
- // ID, (après les fonctions pour ne pas prendre les fonctions pour des ID)
 {ID} { yylval.IDval = strdup(yytext); return ID; }  /* à free() côté parser */
 {ID}[@$%&?~] { lex_error("Caractère inattendu '%c' dans un nom de variable", yytext[yyleng-1]);
                 return TOK_ERROR;
               }
 
- //opérateurs
+ 
 "=" { return EG; }
 "!=" { return NEG; }
 "<=" { return PPE; }
@@ -94,17 +90,18 @@ EXPO  [eE][+-]?{DIGIT}+
 "(" { return LPAREN; }
 ")" { return RPAREN; }
 
-//cas inconnu
 . { lex_error("Caractère n'appartenant pas au champ lexicale du langage trouvé : '%c'", yytext[0]);
-    return TOK_ERROR;
+  return TOK_ERROR;
   }
 
 %%
+int erreur_lexical = 0; //Pour ne pas que l'erreur lexical en déclanche une syntaxique aussi
 
 #include <stdarg.h>
 static void lex_error(const char *fmt, ...) {
     va_list ap;
     fprintf(stderr, "[Lexicale] (ligne %d) ", yylineno);
+    erreur_lexical = 1;
     va_start(ap, fmt);
     vfprintf(stderr, fmt, ap);
     va_end(ap);

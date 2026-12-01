@@ -10,7 +10,7 @@ int yylex(void);
 void yyerror(const char *s);
 
 int mode_coercitif = 1;
-int erreur_lexical = 0;
+extern int erreur_lexical;
 int quitter = 0;
 
 void gerer_quitter(int sig) {//Comme vu en prog système, pour fermer proprement en cas de Ctrl-C, et est aussi appelé en cas de quit
@@ -40,20 +40,26 @@ void gerer_quitter(int sig) {//Comme vu en prog système, pour fermer proprement
 %type <valeur> ligne expr booly test ma_liste liste suite_plus suite_mul suite_and suite_or
 %type <intval> type imperatif foncs_val fonction_liste comparaison
 
+%destructor { free($$); } ID
+%destructor { liberer_val_t($$); } ligne expr booly test ma_liste liste suite_plus suite_mul suite_and suite_or //permet de reparer les fuites mémoires efficacement
+
+%define parse.error verbose
+%define parse.lac full //Oblige le parser à regarder la validité de toute la ligne avant d'en executer une partie valide, empeche une entrée erronée de fonctionner meme si partiellement
+
 %%
 
 prog:
     ligne NEWLINE { afficher_var($1); liberer_val_t($1);}
   | ligne { afficher_var($1); liberer_val_t($1);}
-  | QUIT NEWLINE { printf("Au revoir !\n"); gerer_quitter(SIGINT); }
-  | QUIT { printf("Au revoir !\n"); gerer_quitter(SIGINT); }
+  | QUIT NEWLINE {  gerer_quitter(SIGINT); }
+  | QUIT {  gerer_quitter(SIGINT); }
   | SYMBOLS NEWLINE { affichage_var(); }
   | SYMBOLS { affichage_var(); }
   | DELETE ID { suppr_id($2); free($2); }
   | DELETE ID NEWLINE { suppr_id($2); free($2); }
-  | error NEWLINE { yyerrok; yyclearin; }
-  | TOK_ERROR NEWLINE {erreur_lexical = 1;yyclearin; yyerrok;}
-  | TOK_ERROR { erreur_lexical = 1; yyclearin; yyerrok; }
+  | error NEWLINE { yyerrok; }
+  | TOK_ERROR NEWLINE { yyerrok; }
+  | TOK_ERROR { yyerrok; }
   | NEWLINE {}
     ;
 
@@ -82,6 +88,8 @@ expr :
     NUM  { $$ = un_int($1); }
    | FNUM { $$ = un_float($1); }
    | booly { $$ = $1; }
+   | MOINS NUM   { $$ = un_int(-$2); }
+   | MOINS FNUM  { $$ = un_float(-$2); }
    | ID   { $$ = charger_id($1); free($1); }
    | LPAREN MOINS expr expr RPAREN         { $$ = Soustrait($3, $4); }
    | LPAREN PLUS suite_plus RPAREN         { $$ = $3; }
@@ -165,7 +173,9 @@ void yyerror(const char *s) {
         erreur_lexical = 0;
         return;
     }
-    fprintf(stderr, "[Syntaxique] %s\n", s);
+    else{
+        fprintf(stderr, "[Syntaxique] %s\n", s);
+    }
     
 }
 

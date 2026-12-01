@@ -44,7 +44,7 @@ char *dupliquer_nom(char* n){
         fprintf(stderr, "Erreur allocation mémoire\n");
         return NULL;
     }
-    for ( i = 0 ; i < taille ; i ++ ){
+    for ( i = 0 ; i < taille ; i ++ ){//copie propre par caractère
         nouv[i] = n[i];
     }
     nouv[i] = '\0';
@@ -127,8 +127,8 @@ Maillon *ajouter_maillon(char *id, Value val, int imperatif) {
     if ( m == NULL ) table_var = nouveau, nouveau->precedent = NULL, nouveau->suivant = NULL;
     
     else{
-        while ( m->suivant != NULL ) m = m->suivant;//recherche emplacement
-        m->suivant = nouveau;//insertion
+        while ( m->suivant != NULL ) m = m->suivant;   //recherche emplacement
+        m->suivant = nouveau;   //insertion
         nouveau->suivant = NULL;
         nouveau->precedent = m;
     }
@@ -138,6 +138,7 @@ Maillon *ajouter_maillon(char *id, Value val, int imperatif) {
 
 Value charger_id(char *nom_id){
     Value res;
+    res.type.TypeListe = T_VIDE;
     Maillon *m = chercher_maillon(nom_id);
     if (m == NULL) {
         message_erreur_semantique("La variable donnée n'existe pas");  
@@ -146,7 +147,7 @@ Value charger_id(char *nom_id){
     }
     res.type.kind = m->v->type.kind;
 
-    switch (m->v->type.kind) {
+    switch (m->v->type.kind) { //remplie la "case" adaptée de la value
         case T_INT:
             res.as.i = m->v->as.i;
             break;
@@ -158,12 +159,33 @@ Value charger_id(char *nom_id){
             break;
         case T_LIST:
             res.type.TypeListe = m->v->type.TypeListe;
-            res.as.l = m->v->as.l;
+            if (m->v->as.l == NULL) {
+                res.as.l = NULL;
+            } else {
+                res.as.l = malloc(sizeof(List));
+                if (res.as.l == NULL) {
+                    res.type.kind = T_ERROR;
+                    return res;
+                }
+                res.as.l->elt = m->v->as.l->elt;
+                res.as.l->len = m->v->as.l->len;
+                if (m->v->as.l->len > 0 && m->v->as.l->vals != NULL) {
+                    res.as.l->vals = malloc(sizeof(Value) * m->v->as.l->len);
+                    if (res.as.l->vals == NULL) {
+                        free(res.as.l);
+                        res.type.kind = T_ERROR;
+                        return res;
+                    }
+                    for (int i = 0; i < m->v->as.l->len; i++) {
+                        res.as.l->vals[i] = m->v->as.l->vals[i];
+                    }
+                } else {
+                    res.as.l->vals = NULL;
+                }
+            }
             break;
-        case T_ERROR:
-            break;
-        case T_VIDE:
-            break;
+        case T_ERROR:break;
+        case T_VIDE: break;
         default:
             break;
     }
@@ -183,53 +205,52 @@ Value assigner(int imperatif, int type, char *id, Value val) {
     if (val.type.kind == T_ERROR) {
         return val;
     }
-    if (type != 0) { // Un type a été spécifié ?
+    if (type != 0) { //type forcé ?
         elt_Type attendu = T_ERROR;
         if (type == 1) attendu = T_INT;
         else if (type == 2) attendu = T_DOUBLE;
         else if (type == 3) attendu = T_BOOL;
         else if (type == 4) attendu = T_LIST;
 
-        if (val.type.kind != attendu) {
-            // Conversion int vers double autorisée si mode_coercitif = 1
+        if (val.type.kind != attendu) { //valeur de type différent de celui annoncé ?
             if (attendu == T_DOUBLE && val.type.kind == T_INT && mode_coercitif == 1) {
                 val.type.kind = T_DOUBLE;
                 val.type.TypeListe = T_VIDE;
                 val.as.d = (double)val.as.i;
             } 
-            else if ( attendu == T_INT && val.type.kind == T_DOUBLE && mode_coercitif == 1 ){
+            else if (attendu == T_INT && val.type.kind == T_DOUBLE && mode_coercitif == 1) {
                 val.type.kind = T_INT;
                 val.type.TypeListe = T_VIDE;
-                val.as.d = (int)val.as.d;
+                val.as.i = (int)val.as.d;
             }
             else {
                 erreur_coer();
+                liberer_val_t(val);
                 val.type.kind = T_ERROR;
                 return val;
             }
         }
     }
-    Maillon *m = chercher_maillon(id); //Ajout ou maj dans la chaine
+    Maillon *m = chercher_maillon(id);
     
     if (m == NULL) {
         m = ajouter_maillon(id, val, imperatif);
     } 
     else {
-        if (m->imperatif == 2) {
-            //cas const, val bloquée
+        if (m->imperatif == 2) {  //Variable Const donc valeur pas modifiable
             message_erreur_semantique("La variable ne peut pas être modifiée");
+            liberer_val_t(val);
             val.type.kind = T_ERROR;
         } else if (m->imperatif == 1) {
-            //cas typeconst, type bloqué
             if (type_equal(&m->v->type, &val.type) == 1) {
                 liberer_value(m->v);
                 m->v = dupliquer_value(val);
-            } else {
+            } else { //Typeconst donc pareil avec le type
                 message_erreur_semantique("Le type d'une variable Typeconst ne peut changer");
+                liberer_val_t(val);
                 val.type.kind = T_ERROR;
             }
-        } else {
-            ///réaffectation possible ici
+        } else { //sinon on remplace
             liberer_value(m->v);
             m->v = dupliquer_value(val);
             if (imperatif != 0) {
@@ -247,7 +268,9 @@ void libere_maillon(Maillon *m) {
     //on l'enleve de la liste
     if (m == table_var) {
         table_var = m->suivant;
-        table_var->precedent = NULL;
+        if ( table_var != NULL ){
+            table_var->precedent = NULL;
+        }
     } 
     else {
         if (m->precedent != NULL) {
@@ -257,6 +280,8 @@ void libere_maillon(Maillon *m) {
             m->suivant->precedent = m->precedent;
         }
     }
+    m->precedent = NULL;
+    m->suivant = NULL;
 
     free(m->nom);
     liberer_value(m->v);
@@ -289,8 +314,13 @@ Value creer_liste(Value premier_elt) {
     Value res;
     res.type.kind = T_ERROR;
     res.type.TypeListe = T_ERROR;
-
+    //vérifications
     if (premier_elt.type.kind == T_ERROR) {
+        return res;
+    }
+    if (premier_elt.type.kind == T_LIST) {
+        message_erreur_semantique("Erreur : liste de listes non supportée");
+        liberer_val_t(premier_elt);
         return res;
     }
     Value *vals = malloc(sizeof(Value));
@@ -304,49 +334,64 @@ Value creer_liste(Value premier_elt) {
         fprintf(stderr, "Erreur allocation memoire\n");
         return res;
     }
+    //assignations
     vals[0] = premier_elt;
     l->elt = premier_elt.type;
     l->len = 1;
     l->vals = vals;
     res.type.kind = T_LIST;
-    res.type.TypeListe = premier_elt.type.kind; // On remet car elle peut être double et avoir des éléments int
+    res.type.TypeListe = premier_elt.type.kind;
     res.as.l = l;
     return res;
 }
+
 Value ajouter_liste(Value liste, Value elt) {
     Value err;
     err.type.kind = T_ERROR;
     err.type.TypeListe = T_ERROR;
-
+    //verifications
     if (liste.type.kind == T_ERROR || elt.type.kind == T_ERROR) {
+        liberer_val_t(liste);
+        liberer_val_t(elt);
         return err;
     }
 
     if (liste.type.kind != T_LIST || liste.as.l == NULL) {
-        message_erreur_semantique("Erreur : ajout dans une valeur qui n'est pas une liste");
+        message_erreur_semantique("ajout dans une valeur qui n'est pas une liste");
+        liberer_val_t(liste);
+        liberer_val_t(elt);
         return err;
     }
 
-    // Gestion des types et de la coerticité
+    if (elt.type.kind == T_LIST) {
+        message_erreur_semantique("type incompatible lors de l'ajout à la liste");
+        liberer_val_t(liste);
+        liberer_val_t(elt);
+        return err;
+    }
+
     if (type_equal(&liste.as.l->elt, &elt.type) != 1) {
         if (mode_coercitif == 1 && liste.as.l->elt.kind == T_INT && elt.type.kind == T_DOUBLE) {
-            // Liste d'int, élément double -> on passe toute la liste en double
             for (int i = 0; i < liste.as.l->len; i++) {
                 liste.as.l->vals[i].type.kind = T_DOUBLE;
-                liste.as.l->vals[i].as.d = (double)liste.as.l->vals[i].as.i;
+                liste.as.l->vals[i].as.d = un_float((double)liste.as.l->vals[i].as.i);
             }
             liste.as.l->elt.kind = T_DOUBLE;
             liste.type.TypeListe = T_DOUBLE;
         }
-        else if ( type_compatible(&liste.as.l->elt, &elt.type) == 0 ){
+        else if (type_compatible(&liste.as.l->elt, &elt.type) == 0) {
             message_erreur_semantique("Erreur : type incompatible lors de l'ajout à la liste");
+            liberer_val_t(liste);
+            liberer_val_t(elt);
             return err;
         }
     }
-
+    //on aggrandit la liste et on ajoute la valeur
     Value *nouv_vals = realloc(liste.as.l->vals, sizeof(Value) * (liste.as.l->len + 1));
     if (nouv_vals == NULL) {
         fprintf(stderr, "Erreur allocation mémoire (ajouter_liste)\n");
+        liberer_val_t(liste);
+        liberer_val_t(elt);
         return err;
     }
 
@@ -356,3 +401,4 @@ Value ajouter_liste(Value liste, Value elt) {
 
     return liste;
 }
+

@@ -57,7 +57,14 @@ void affichage_var(){
                     if ( m->v->as.l->vals[i].type.kind == T_INT ){
                         n += fprintf(stdout, "%d", m->v->as.l->vals[i].as.i);
                     }
-                    else n += fprintf(stdout, "%.2f", m->v->as.l->vals[i].as.d);
+                    else if ( m->v->as.l->vals[i].type.kind == T_DOUBLE ){
+                        n += fprintf(stdout, "%.2f", m->v->as.l->vals[i].as.d);
+                    }
+                    else if ( m->v->as.l->vals[i].type.kind == T_BOOL ){
+                        if ( m->v->as.l->vals[i].as.b == True ) n += fprintf(stdout, "True");
+                        else n += fprintf(stdout, "False");
+                    }
+                    else {}
                     if ( i != m->v->as.l->len-1 ) n += fprintf(stdout, ", ");
                 }
                 n += fprintf(stdout, "]");
